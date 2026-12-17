@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% block body %}
+<header class="bar"><h1>{{ me.name }}</h1><a href="{{ url_for('logout') }}">Sair</a></header>
+{% if alerts %}<div class="card"><b>Alertas</b>{% for a in alerts %}<p class="flash">{{ a }}</p>{% endfor %}</div>{% endif %}
+<div class="card"><b>Seu link do simulador</b> (cole na mensagem automática do WhatsApp):<br>
+<input readonly value="{{ request.host_url }}t/{{ me.slug }}" onclick="this.select()"></div>
+
+<h2>Pedidos de orçamento ({{ leads|length }})</h2>
+{% for l in leads %}
+<div class="card lead">
+  <a href="{{ url_for('lead_img', lid=l.id) }}" target="_blank"><img src="{{ url_for('lead_img', lid=l.id) }}" alt="simulação"></a>
+  <div><b>{{ l.client_name }}</b> <span class="tag {{ l.status }}">{{ l.status }}</span>
+  <p class="muted">{{ l.created_at }}</p><p>{{ l.description }}</p>
+  {% if imgs.get(l.id) %}<div class="thumbs">{% for fid in imgs[l.id] %}<div class="thumb"><a href="{{ url_for('lead_extra_img', lid=l.id, fid=fid) }}" target="_blank"><img src="{{ url_for('lead_extra_img', lid=l.id, fid=fid) }}" alt="outra foto"></a></div>{% endfor %}</div>{% endif %}
+  <a class="btn" target="_blank" href="https://wa.me/55{{ l.client_whatsapp }}">WhatsApp</a>
+  <a class="btn" href="{{ url_for('painel', lead=l.id) }}#agenda">Agendar</a>
+  <form method="post" action="{{ url_for('lead_status', lid=l.id) }}" class="inline">
+    <select name="status" onchange="this.form.requestSubmit()">
+    {% for s in STATUS %}<option {{ 'selected' if s==l.status }}>{{ s }}</option>{% endfor %}</select></form>
+  <form method="post" action="{{ url_for('lead_delete', lid=l.id) }}" onsubmit="return confirm('Excluir este pedido e a imagem?')">
+    <button class="del">Excluir pedido</button></form></div>
+</div>
+{% else %}<p class="muted">Nenhum pedido ainda. Compartilhe seu link!</p>{% endfor %}
+
+<h2 id="agenda">Agenda</h2>
+<div class="card">
+{% for a in appts %}<div class="inline row2"><span><b>{{ a.label }}</b> — {{ a.client_name }} <span class="muted">{{ a.notes }}</span></span>
+  <a class="btn" target="_blank" href="{{ a.wa }}">Lembrar cliente</a>
+  <form method="post" action="{{ url_for('appt_delete', aid=a.id) }}"><button class="del">×</button></form></div>
+{% else %}<p class="muted">Nenhum horário marcado.</p>{% endfor %}
+<form method="post" action="{{ url_for('appt_add') }}">
+<label>Cliente<input name="client_name" value="{{ pre.client_name if pre }}" required></label>
+<label>WhatsApp do cliente<input name="client_whatsapp" value="{{ pre.client_whatsapp if pre }}" inputmode="numeric"></label>
+<label>E-mail do cliente (opcional)<input name="client_email" type="email"></label>
+<label>Data e hora<input name="at" type="datetime-local" required></label>
+<label>Observações<input name="notes"></label>
+<button>Marcar horário</button></form>
+<p class="muted">O cliente e você são avisados 24h antes (veja o README para ativar os envios automáticos).</p></div>
+
+<h2 id="contas">Contas fixas</h2>
+<div class="card">
+{% for b in bills %}<div class="inline row2"><span><b>{{ b.name }}</b> {{ b.amount }} — vence {{ b.due }}
+  <span class="tag {{ b.state }}">{{ b.state|replace('-', ' ') }}</span></span>
+  <form method="post" action="{{ url_for('bill_pay', bid=b.id) }}"><button>Paguei</button></form>
+  <form method="post" action="{{ url_for('bill_delete', bid=b.id) }}"><button class="del">×</button></form></div>
+{% else %}<p class="muted">Nenhuma conta cadastrada (aluguel, água, luz…).</p>{% endfor %}
+<form method="post" action="{{ url_for('bill_add') }}" class="inline">
+<input name="name" placeholder="Conta (ex.: Aluguel)" required>
+<input name="amount" placeholder="Valor" inputmode="decimal">
+<input name="due" type="date" required>
+<label class="check"><input name="recurring" type="checkbox" checked> Todo mês</label>
+<button>Adicionar</button></form></div>
+
+<h2>Estoque</h2>
+<div class="card"><table>
+<tr><th>Item</th><th>Qtd</th><th>Mín.</th><th></th></tr>
+{% for s in stock %}<tr class="{{ 'low' if s.qty <= s.min_qty }}"><td>{{ s.item }}</td><td>{{ s.qty }}</td><td>{{ s.min_qty }}</td>
+<td><form method="post" action="{{ url_for('stock_delta', sid=s.id) }}" class="inline">
+<button name="delta" value="-1">−</button><button name="delta" value="1">+</button></form></td></tr>{% endfor %}
+</table>
+<form method="post" action="{{ url_for('stock_add') }}" class="inline">
+<input name="item" placeholder="Item (ex.: agulha 7RL)" required>
+<input name="qty" type="number" min="0" placeholder="Qtd" value="0">
+<input name="min_qty" type="number" min="0" placeholder="Mín." value="1"><button>Adicionar</button></form>
+<p class="muted">Linhas em vermelho: hora de repor.</p></div>
+<script>
+// Envia os formulários do painel sem recarregar a página: atualiza só o conteúdo e mantém a posição da rolagem.
+document.addEventListener("submit", async e => {
+  const f = e.target;
+  if (e.defaultPrevented || (f.method || "").toLowerCase() !== "post") return;
+  e.preventDefault();
+  const y = window.scrollY, body = new FormData(f), btns = f.querySelectorAll("button");
+  if (e.submitter && e.submitter.name) body.append(e.submitter.name, e.submitter.value);
+  btns.forEach(b => b.disabled = true);
+  try {
+    const r = await fetch(f.action, { method: "POST", body });
+    if (!r.url.includes("/painel")) { location.href = r.url; return; }   // sessão expirou
+    const doc = new DOMParser().parseFromString(await r.text(), "text/html");
+    document.querySelector("main").innerHTML = doc.querySelector("main").innerHTML;
+    window.scrollTo(0, y);
+  } catch (err) {
+    btns.forEach(b => b.disabled = false);
+    alert("Não foi possível salvar. Verifique a conexão e tente de novo.");
+  }
+});
+</script>
+{% endblock %}

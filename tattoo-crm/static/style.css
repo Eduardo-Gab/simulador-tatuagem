@@ -1,0 +1,24 @@
+:root{--bg:#111;--card:#1c1c1f;--fg:#eee;--mut:#999;--ac:#e5484d;--bd:#333}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:16px system-ui,sans-serif}
+main{max-width:760px;margin:0 auto;padding:16px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:16px;margin:12px 0}
+.narrow{max-width:380px;margin:10vh auto}
+label{display:block;margin:10px 0;font-size:14px;color:var(--mut)}
+input,select,textarea{width:100%;padding:10px;background:#111;color:var(--fg);border:1px solid var(--bd);border-radius:8px;font:inherit}
+input[type=range]{padding:0}.check{display:flex;gap:8px;align-items:center}.check input{width:auto}
+button,.btn{display:inline-block;background:var(--ac);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer;text-decoration:none;margin:4px 4px 4px 0}
+canvas{width:100%;height:auto;border-radius:8px;background:#222;margin-top:10px}
+.row{display:flex;gap:8px;flex-wrap:wrap}.muted{color:var(--mut);font-size:14px}a{color:var(--ac)}
+.bar{display:flex;justify-content:space-between;align-items:center}
+.lead{display:flex;gap:14px;flex-wrap:wrap}.lead img{width:180px;border-radius:8px}.lead>div{flex:1;min-width:200px}
+.tag{font-size:12px;padding:2px 8px;border-radius:99px;background:#333}
+.tag.novo{background:#2b6cb0}.tag.fechado{background:#2f855a}.tag.perdido{background:#555}
+table{width:100%;border-collapse:collapse}td,th{padding:6px;border-bottom:1px solid var(--bd);text-align:left}
+tr.low td{color:#ff6b6b}.inline{display:flex;gap:6px;align-items:center}.inline input{flex:1}
+.flash{background:#442;padding:10px;border-radius:8px}
+button.del{background:#444}.row2{justify-content:space-between;flex-wrap:wrap;padding:6px 0;border-bottom:1px solid var(--bd)}
+.tag.vencida{background:#c53030}.tag.em-breve{background:#b7791f}.tag.ok{background:#2f855a}
+.thumbs{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0}.thumb{position:relative}
+.thumb img{width:64px;height:64px;object-fit:cover;border-radius:8px;border:2px solid transparent;cursor:pointer;background:#ddd}
+.thumb.sel img{border-color:var(--ac)}
+.thumb button{position:absolute;top:-6px;right:-6px;width:20px;height:20px;padding:0;margin:0;border-radius:50%;background:#444;line-height:1}

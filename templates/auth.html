@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block body %}
+<div class="card narrow"><h1>{{ 'Criar conta' if mode=='register' else 'Entrar' }}</h1>
+<form method="post">
+{% if mode=='register' %}
+<label>Nome do estúdio / tatuador<input name="name" required></label>
+<label>WhatsApp (com DDD)<input name="whatsapp" inputmode="numeric"></label>{% endif %}
+<label>E-mail<input name="email" type="email" required></label>
+<label>Senha<input name="pw" type="password" required></label>
+<button>{{ 'Criar conta' if mode=='register' else 'Entrar' }}</button></form>
+<p class="muted">{% if mode=='register' %}<a href="{{ url_for('login') }}">Já tenho conta</a>
+{% else %}<a href="{{ url_for('register') }}">Criar conta</a>{% endif %}</p></div>
+{% endblock %}
